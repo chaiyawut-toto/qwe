@@ -5,7 +5,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -76,7 +80,7 @@ public class BerimbauItem extends Item {
 		Vec3 look = flat(p.getLookAngle());
 		Vec3 right = new Vec3(-look.z, 0, look.x);
 		p.setDeltaMovement(right.scale(0.85 * side).add(0, 0.12, 0));
-		p.hurtMarked = true;
+		sync(p);
 		p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12, 1));
 		sound(sl, p, 1.4f);
 	}
@@ -86,7 +90,7 @@ public class BerimbauItem extends Item {
 		CapoeiraNet.play(p, anim);
 		Vec3 look = flat(p.getLookAngle());
 		p.setDeltaMovement(p.getDeltaMovement().add(look.scale(0.25)));
-		p.hurtMarked = true;
+		sync(p);
 		swing(sl, p, look, 1.6);
 		for (LivingEntity t : targets(sl, p, range)) {
 			Vec3 to = flat(t.position().subtract(p.position()));
@@ -137,7 +141,7 @@ public class BerimbauItem extends Item {
 		CapoeiraNet.play(p, "au");
 		Vec3 look = flat(p.getLookAngle());
 		p.setDeltaMovement(look.scale(-0.9).add(0, 0.35, 0));
-		p.hurtMarked = true;
+		sync(p);
 		p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 16, 2));
 		sound(sl, p, 1.6f);
 	}
@@ -146,7 +150,8 @@ public class BerimbauItem extends Item {
 
 	private static void strike(ServerLevel sl, Player p, LivingEntity t, float dmg, double kb, Vec3 dir, int slowTicks) {
 		t.hurtServer(sl, sl.damageSources().playerAttack(p), dmg);
-		t.knockback((float) kb, -dir.x, -dir.z);
+		t.setDeltaMovement(t.getDeltaMovement().add(dir.x * kb * 0.6, 0.25, dir.z * kb * 0.6));
+		sync(t);
 		if (slowTicks > 0) {
 			t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, slowTicks, 2));
 		}
@@ -161,6 +166,17 @@ public class BerimbauItem extends Item {
 	private static void swing(ServerLevel sl, Player p, Vec3 look, double height) {
 		Vec3 c = p.position().add(look.scale(1.5)).add(0, height, 0);
 		sl.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 1, 0, 0, 0, 0);
+	}
+
+	/** Push the entity's new velocity to every client that can see it. */
+	private static void sync(Entity e) {
+		ClientboundSetEntityMotionPacket pkt = new ClientboundSetEntityMotionPacket(e);
+		if (e instanceof ServerPlayer self) {
+			self.connection.send(pkt);
+		}
+		for (ServerPlayer other : PlayerLookup.tracking(e)) {
+			other.connection.send(pkt);
+		}
 	}
 
 	private static void sound(ServerLevel sl, Player p, float pitch) {
