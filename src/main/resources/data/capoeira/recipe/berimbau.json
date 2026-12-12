@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["  S", " SI", "S I"],
+  "key": { "S": "minecraft:stick", "I": "minecraft:string" },
+  "result": { "id": "capoeira:berimbau", "count": 1 }
+}
