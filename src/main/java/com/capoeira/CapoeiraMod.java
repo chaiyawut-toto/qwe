@@ -2,7 +2,7 @@ package com.capoeira;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +24,6 @@ public class CapoeiraMod implements ModInitializer {
 		BERIMBAU = Registry.register(BuiltInRegistries.ITEM, key,
 				new BerimbauItem(new Item.Properties().setId(key).stacksTo(1)));
 
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(e -> e.accept(BERIMBAU));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(BERIMBAU));
 	}
 }
